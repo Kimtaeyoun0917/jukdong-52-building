@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>죽동 52 건물관리 · 3D 건물 관리</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e2b3a'/%3E%3Cpath d='M6 27V13l8-5 12 4v15z' fill='%233c393a'/%3E%3Crect x='16' y='14' width='7' height='4' fill='%23ffc468'/%3E%3Crect x='16' y='20' width='7' height='4' fill='%23ffc468'/%3E%3Crect x='8' y='20' width='6' height='7' fill='%23ffb040'/%3E%3C/svg%3E">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-192.png">
+<meta name="theme-color" content="#1e2b3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="죽동52">
+<meta name="application-name" content="죽동52">
+<meta name="description" content="대전 유성구 죽동로279번길 52 (죽동 725-4) 상가주택 3D 건물·임대 관리 PWA. 개인정보는 이 브라우저에만 저장됩니다.">
+
+<link rel="stylesheet" href="./styles.css?v=1.0.0">
+<script>
+  /* 진단용: 콘솔 에러를 window.__errors 에 모읍니다 (검증용, 화면에는 영향 없음) */
+  window.__errors = [];
+  window.addEventListener('error', function (e) { window.__errors.push('error: ' + (e.message || e.error || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__errors.push('rejection: ' + String(e.reason)); });
+  (function () {
+    var orig = console.error;
+    console.error = function () {
+      try { window.__errors.push('console.error: ' + Array.prototype.map.call(arguments, String).join(' ')); } catch (x) {}
+      return orig.apply(console, arguments);
+    };
+  })();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">52</div>
+    <div class="brand-text">
+      <h1>죽동 52 건물관리</h1>
+      <p>대전 유성구 죽동로279번길 52 (죽동 725-4)</p>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="화면 전환">
+    <button id="tab-3d" class="tab active" role="tab" aria-selected="true" data-view="3d">🏢 3D 뷰</button>
+    <button id="tab-list" class="tab" role="tab" aria-selected="false" data-view="list">📋 목록 뷰</button>
+  </nav>
+
+  <div class="top-actions">
+    <button id="btn-install" class="btn btn-install" title="앱으로 설치">📲 앱 설치</button>
+    <div class="menu-wrap">
+      <button id="btn-backup" class="btn" aria-haspopup="true" aria-expanded="false">💾 백업 ▾</button>
+      <div id="backup-menu" class="menu hidden" role="menu">
+        <button role="menuitem" data-act="export-json">⬇️ JSON 내보내기</button>
+        <button role="menuitem" data-act="import-json">⬆️ JSON 불러오기</button>
+        <button role="menuitem" data-act="export-csv">📊 CSV 내보내기</button>
+        <hr>
+        <button role="menuitem" data-act="reset" class="danger-text">↺ 기본값으로 초기화</button>
+      </div>
+    </div>
+    <input type="file" id="file-import" accept=".json,application/json" hidden>
+    <button id="btn-add-room-top" class="btn btn-primary" title="호실 추가">＋ 호실 추가</button>
+  </div>
+</header>
+
+<section class="dash" id="dash" aria-label="요약 대시보드"></section>
+
+<main class="main">
+  <!-- 3D 뷰 -->
+  <section id="view-3d" class="view view-3d">
+    <div id="stage" class="stage" aria-label="3D 건물 모델"></div>
+
+    <div class="overlay overlay-left">
+      <div class="ctrl-group" role="group" aria-label="카메라 시점">
+        <button class="chip" data-preset="front">정면</button>
+        <button class="chip" data-preset="back">뒷면</button>
+        <button class="chip" data-preset="aerial">항공</button>
+        <button class="chip" data-preset="iso">등각</button>
+      </div>
+      <div class="ctrl-group" role="group" aria-label="보기 모드">
+        <button class="chip mode active" data-mode="solid">외관</button>
+        <button class="chip mode" data-mode="xray">투시</button>
+        <button class="chip mode" data-mode="explode">분해</button>
+      </div>
+    </div>
+
+    <div class="overlay overlay-bottom">
+      <div class="ctrl-group floors" role="group" aria-label="층 선택">
+        <button class="chip floor active" data-floor="0">전체</button>
+        <button class="chip floor" data-floor="1">1층</button>
+        <button class="chip floor" data-floor="2">2층</button>
+        <button class="chip floor" data-floor="3">3층</button>
+        <button class="chip floor" data-floor="4">4층</button>
+      </div>
+      <div class="legend" id="legend" aria-label="임대 유형 색상"></div>
+    </div>
+
+    <div class="hint">드래그로 회전 · 휠/핀치로 확대 · 호실을 클릭하면 상세 패널이 열립니다</div>
+    <div id="stage-fallback" class="stage-fallback hidden"></div>
+  </section>
+
+  <!-- 목록 뷰 -->
+  <section id="view-list" class="view view-list hidden">
+    <div class="list-head">
+      <h2>호실 목록</h2>
+      <p class="list-sub">호실을 누르면 상세·메모를 편집할 수 있습니다. 입력 내용은 이 브라우저에만 저장됩니다.</p>
+    </div>
+    <div id="room-list" class="room-list"></div>
+  </section>
+</main>
+
+<!-- 호실 상세 패널 -->
+<div id="backdrop" class="backdrop hidden"></div>
+<aside id="panel" class="panel closed" aria-label="호실 상세">
+  <div class="panel-head">
+    <div class="panel-title-row">
+      <span id="p-color-dot" class="color-dot"></span>
+      <input id="p-name" class="p-name" type="text" maxlength="40" placeholder="호실명" autocomplete="off">
+      <button id="p-close" class="icon-btn" title="닫기" aria-label="닫기">✕</button>
+    </div>
+    <div class="panel-badges">
+      <span id="p-floor-badge" class="badge"></span>
+      <span id="p-rent-badge" class="badge"></span>
+      <span id="p-dday-badge" class="badge dday"></span>
+      <span id="save-state" class="save-state" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <div class="panel-body">
+    <fieldset class="sec">
+      <legend>🏠 호실 스펙</legend>
+      <div class="grid2">
+        <label class="field">층
+          <select id="p-floor" data-field="floor">
+            <option value="1">1층</option>
+            <option value="2">2층</option>
+            <option value="3">3층</option>
+            <option value="4">4층</option>
+          </select>
+        </label>
+        <label class="field">용도
+          <select id="p-useType" data-field="useType">
+            <option>상가</option>
+            <option>원룸</option>
+            <option>투룸</option>
+            <option>쓰리룸</option>
+            <option>주인세대</option>
+            <option>기타</option>
+          </select>
+        </label>
+        <label class="field">면적 (㎡)
+          <input id="p-areaM2" type="number" inputmode="decimal" min="0" step="0.1" data-field="areaM2" placeholder="0">
+        </label>
+        <label class="field">평 (자동)
+          <input id="p-pyeong" type="text" readonly tabindex="-1" class="readonly">
+        </label>
+        <label class="field">방 수
+          <input id="p-rooms" type="number" inputmode="numeric" min="0" step="1" data-field="rooms">
+        </label>
+        <label class="field">화장실 수
+          <input id="p-baths" type="number" inputmode="numeric" min="0" step="1" data-field="baths">
+        </label>
+        <label class="field span2">방향
+          <input id="p-facing" type="text" list="facing-list" maxlength="30" data-field="facing" placeholder="예: 서향(도로변), 동향(공원변)">
+        </label>
+      </div>
+      <datalist id="facing-list">
+        <option value="서향(도로변)"></option>
+        <option value="동향(공원변)"></option>
+        <option value="남향"></option>
+        <option value="북향"></option>
+        <option value="남동향"></option>
+        <option value="남서향"></option>
+      </datalist>
+      <div class="field">
+        <span class="field-label">옵션</span>
+        <div id="p-options" class="opt-chips"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="sec">
+      <legend>👤 임차인</legend>
+      <div class="grid2">
+        <label class="field span2">이름 / 상호
+          <input id="p-tenantName" type="text" maxlength="60" data-field="tenantName" placeholder="예: ○○카페 / 홍길동" autocomplete="off">
+        </label>
+        <label class="field span2">연락처
+          <input id="p-tenantPhone" type="tel" maxlength="30" data-field="tenantPhone" placeholder="010-0000-0000" autocomplete="off">
+        </label>
+        <label class="field">거주 인원
+          <input id="p-occupants" type="number" inputmode="numeric" min="0" step="1" data-field="occupants">
+        </label>
+        <label class="field">입주일
+          <input id="p-moveInDate" type="date" data-field="moveInDate">
+        </label>
+        <label class="field span2">계약 만기일 <span id="p-dday-inline" class="inline-dday"></span>
+          <input id="p-leaseEndDate" type="date" data-field="leaseEndDate">
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="sec">
+      <legend>💰 임대 조건 <span class="unit-note">(금액 단위: 만원)</span></legend>
+      <div class="grid2">
+        <label class="field span2">유형
+          <select id="p-rentType" data-field="rentType">
+            <option value="월세">월세</option>
+            <option value="전세">전세</option>
+            <option value="반전세">반전세</option>
+            <option value="자가">자가 (주인세대)</option>
+            <option value="공실">공실</option>
+          </select>
+        </label>
+        <label class="field">보증금
+          <input id="p-deposit" type="number" inputmode="numeric" min="0" step="10" data-field="deposit">
+        </label>
+        <label class="field">월세
+          <input id="p-monthlyRent" type="number" inputmode="numeric" min="0" step="1" data-field="monthlyRent">
+        </label>
+        <label class="field">관리비
+          <input id="p-maintFee" type="number" inputmode="numeric" min="0" step="1" data-field="maintFee">
+        </label>
+        <label class="field">납부일
+          <select id="p-payDay" data-field="payDay">
+            <option value="">미정</option>
+            <option value="1일">1일</option>
+            <option value="5일">5일</option>
+            <option value="10일">10일</option>
+            <option value="15일">15일</option>
+            <option value="20일">20일</option>
+            <option value="25일">25일</option>
+            <option value="말일">말일</option>
+            <option value="협의">협의</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="sec">
+      <legend>📝 메모 <span class="unit-note">특약 · 수리 이력 · 자유 메모</span></legend>
+      <textarea id="p-memo" rows="5" data-field="memo" placeholder="예: 2026-03 보일러 교체, 특약: 반려동물 불가, 관리비에 인터넷 포함 …"></textarea>
+    </fieldset>
+
+    <div class="panel-foot">
+      <button id="p-merge" class="btn">🔀 다른 호실과 병합</button>
+      <button id="p-delete" class="btn btn-danger">🗑 호실 삭제</button>
+    </div>
+  </div>
+</aside>
+
+<div id="tooltip" class="tooltip hidden"></div>
+<div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast hidden" aria-live="polite"></div>
+
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/OrbitControls.js"></script>
+<script src="./js/building3d.js?v=1.0.0"></script>
+<script src="./js/app.js?v=1.0.0"></script>
+</body>
+</html>
