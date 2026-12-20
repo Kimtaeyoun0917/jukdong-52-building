@@ -102,10 +102,12 @@
     g.fillText('by winter guard PREMIUM', 705, 63);
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(720, 88); g.lineTo(1370, 88); g.stroke();
+    g.textAlign = 'right';
     g.fillStyle = '#f3f4f6'; g.font = '600 30px ' + FONT;
-    g.fillText('유성 죽동점', 1010, 52);
-    g.font = '700 38px ' + FONT;
-    g.fillText('010-8648-9797', 1150, 54);
+    g.fillText('유성 죽동점', 1040, 54);
+    g.font = '700 36px ' + FONT;
+    g.fillText('010-8648-9797', 1372, 54);
+    g.textAlign = 'left';
     return c;
   }
 
@@ -121,8 +123,10 @@
     g.fillStyle = '#231b3a'; g.font = '800 46px ' + FONT; g.fillText('LX', 692, 54);
     g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = '500 22px ' + FONT;
     g.fillText('by winter guard PREMIUM', 800, 55);
+    g.textAlign = 'right';
     g.fillStyle = '#f3f4f6'; g.font = '600 28px ' + FONT;
-    g.fillText('유성 죽동점  010-8648-9797', 1080, 55);
+    g.fillText('유성 죽동점  010-8648-9797', 1378, 55);
+    g.textAlign = 'left';
     return c;
   }
 
@@ -226,7 +230,7 @@
     r.setSize(this.container.clientWidth || 800, this.container.clientHeight || 520);
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.02;
+    r.toneMappingExposure = 0.92;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.domElement.style.display = 'block';
@@ -272,11 +276,11 @@
   };
 
   Building3D.prototype._initLights = function () {
-    var hemi = new THREE.HemisphereLight(0xdfeaff, 0x74675a, 0.85);
+    var hemi = new THREE.HemisphereLight(0xdfeaff, 0x74675a, 0.62);
     this.scene.add(hemi);
-    var amb = new THREE.AmbientLight(0xffffff, 0.18);
+    var amb = new THREE.AmbientLight(0xffffff, 0.06);
     this.scene.add(amb);
-    var sun = new THREE.DirectionalLight(0xfff2dd, 1.25);
+    var sun = new THREE.DirectionalLight(0xfff2dd, 1.15);
     sun.position.set(-16, 26, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(window.innerWidth < 700 ? 1024 : 2048, window.innerWidth < 700 ? 1024 : 2048);
@@ -286,7 +290,7 @@
     sun.shadow.bias = -0.0006;
     this.scene.add(sun);
     this.sun = sun;
-    var fill = new THREE.DirectionalLight(0xcfe0ff, 0.35);
+    var fill = new THREE.DirectionalLight(0xcfe0ff, 0.22);
     fill.position.set(18, 10, -14);
     this.scene.add(fill);
   };
@@ -406,6 +410,10 @@
     var self = this;
     var grp = new THREE.Group();
     var xs = [0, width], ys = [0, height];
+    /* 개구부가 벽 범위를 벗어나지 않도록 잘라냄 (잘못된 좌표로 벽 밖에 상자가 생기는 것 방지) */
+    openings = openings.map(function (o) {
+      return { x0: Math.max(0, Math.min(width, o.x0)), x1: Math.max(0, Math.min(width, o.x1)), y0: Math.max(0, Math.min(height, o.y0)), y1: Math.max(0, Math.min(height, o.y1)) };
+    }).filter(function (o) { return o.x1 - o.x0 > 0.02 && o.y1 - o.y0 > 0.02; });
     openings.forEach(function (o) { xs.push(o.x0, o.x1); ys.push(o.y0, o.y1); });
     function uniqSorted(arr) {
       var out = [];
@@ -782,7 +790,8 @@
     // 오른쪽 몸체(전체 높이)
     var rx0 = -2.15, rx1 = hw;
     var rw = rx1 - rx0;
-    var openRight = [{ x0: 0.1 + hw, x1: 2.85 + hw, y0: 0.85, y1: 1.6 }];  // 4층 가로 창 (world x 0.1..2.85)
+    // rWall 은 local x 0 = world rx0(-2.15). 4층 가로 창 world x 0.1..2.85 → local 2.25..5.0
+    var openRight = [{ x0: 0.1 - rx0, x1: 2.85 - rx0, y0: 0.85, y1: 1.6 }];
     var rWall = this._wallWithOpenings(rw, FH, 0.3, openRight);
     rWall.position.set(rx0, base, hd - 0.15);
     g.add(rWall);
@@ -797,15 +806,16 @@
     lwBack.position.set(-hw, base, -hd + 0.15);
     g.add(lwBack);
     // 오른쪽 몸체 뒷면: 4층 가로 창 (world x -2.5..0.3 → rel x 3.1..5.9), 작은 창 (x 3.0..4.1)
+    // rBack 도 local x 0 = world rx0(-2.15). 가로 창 world -1.6..1.15 → local 0.55..3.3 / 작은 창 world 3.0..4.1 → local 5.15..6.25
     var openBack4 = [
-      { x0: 3.1, x1: 5.9, y0: 0.85, y1: 1.6 },
-      { x0: 8.6, x1: 9.7, y0: 1.35, y1: 2.15 }
+      { x0: -1.6 - rx0, x1: 1.15 - rx0, y0: 0.85, y1: 1.6 },
+      { x0: 3.0 - rx0, x1: 4.1 - rx0, y0: 1.35, y1: 2.15 }
     ];
     var rBack = this._wallWithOpenings(rw, FH, 0.3, openBack4);
     rBack.position.set(rx0, base, -hd + 0.15);
     g.add(rBack);
     this._addWindow(g, {
-      side: 'back', x: -1.1, y: base + 1.225, w: 2.75, h: 0.75, z: -hd,
+      side: 'back', x: -0.225, y: base + 1.225, w: 2.75, h: 0.75, z: -hd,
       railing: true, mullions: 3, glassMat: this.glassLitMat
     });
     this._addWindow(g, { side: 'back', x: 3.55, y: base + 1.75, w: 1.05, h: 0.78, z: -hd, mullions: 1, glassMat: this.glassMat });
@@ -877,7 +887,7 @@
     this.scene.add(s);
 
     // 기본 지면
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0xc7c0b0, roughness: 1 }));
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0xb4ac9b, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.01;
     ground.receiveShadow = true;
@@ -938,9 +948,9 @@
     // 나무
     this._tree(s, -8.4, 7.0, 1.0);
     this._tree(s, 8.8, 7.0, 1.05);
-    this._tree(s, -5.2, -6.9, 1.25);
-    this._tree(s, -0.8, -7.6, 1.35);
-    this._tree(s, 5.4, -6.9, 1.2);
+    this._tree(s, -6.4, -7.0, 1.2);
+    this._tree(s, -1.9, -8.6, 1.05);
+    this._tree(s, 6.4, -7.0, 1.15);
 
     // 벤치 (뒤 공원 산책로)
     this._bench(s, -3.1, -5.35, 0);
@@ -961,7 +971,7 @@
     var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * sc, 0.19 * sc, 3.1 * sc, 10), new THREE.MeshStandardMaterial({ color: 0x5a4634, roughness: 0.95 }));
     trunk.position.y = 1.55 * sc; trunk.castShadow = true;
     g.add(trunk);
-    var cols = [0x6f943c, 0x86a945, 0x5e8534, 0x9ab84d];
+    var cols = [0x5c8a36, 0x6f9c40, 0x4c782c, 0x7ea848];
     var blobs = [[0, 3.7, 0, 1.55], [0.75, 4.3, 0.3, 1.2], [-0.7, 4.2, -0.25, 1.25], [0.15, 5.1, -0.15, 1.15], [-0.2, 4.4, 0.7, 1.0]];
     for (var i = 0; i < blobs.length; i++) {
       var b = blobs[i];
