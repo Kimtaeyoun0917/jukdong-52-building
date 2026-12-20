@@ -1225,6 +1225,18 @@
     this.mode = mode;
     this._applyModeToMaterials();
     this.explodeTarget = mode === 'explode' ? 2.35 : 0;
+    if (mode === 'explode') {
+      /* 층이 위로 벌어지므로 전체가 보이도록 카메라를 살짝 뒤로 뺌 */
+      var off = this.camera.position.clone().sub(this.controls.target);
+      var dist = off.length();
+      if (dist < 36) {
+        off.setLength(36);
+        var t = this.controls.target.clone();
+        t.y += 2.5;
+        var p = t.clone().add(off);
+        this._tweenTo([p.x, p.y, p.z], [t.x, t.y, t.z], 650);
+      }
+    }
     this._applyRoomState();
   };
 
