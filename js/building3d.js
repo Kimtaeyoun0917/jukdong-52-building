@@ -1099,7 +1099,7 @@
 
         // 라벨 스프라이트
         var label = this._makeLabel(r);
-        label.position.set((bx0 + bx1) / 2, yTop + 0.5, (bz0 + bz1) / 2);
+        label.position.set(0, hY / 2 + 0.5, 0);   // mesh 로컬 좌표 (호실 블록 윗면 위)
         mesh.add(label);
         mesh.userData.label = label;
 
@@ -1240,10 +1240,10 @@
 
   Building3D.prototype.setPreset = function (name) {
     var presets = {
-      front: { pos: [0, 7.4, 28.5], target: [0, 6.3, 0] },
-      back: { pos: [0, 7.4, -28.5], target: [0, 6.3, 0] },
-      aerial: { pos: [0.01, 34, 16], target: [0, 3.2, 0] },
-      iso: { pos: [12.5, 11.5, 22.5], target: [0, 6.0, 0] }
+      front: { pos: [0, 8.6, 31.5], target: [0, 7.1, 0] },
+      back: { pos: [0, 8.6, -31.5], target: [0, 7.1, 0] },
+      aerial: { pos: [0.01, 36, 17], target: [0, 3.5, 0] },
+      iso: { pos: [13.5, 12, 24], target: [0, 6.4, 0] }
     };
     var p = presets[name] || presets.iso;
     this._tweenTo(p.pos, p.target, 750);
@@ -1263,7 +1263,11 @@
     this.ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     this.ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    var hits = this.raycaster.intersectObjects(this.roomMeshes, false);
+    var candidates = this.roomMeshes;
+    if (this.mode !== 'solid') {
+      candidates = this.roomMeshes.filter(function (m) { return m.visible; });
+    }
+    var hits = this.raycaster.intersectObjects(candidates, false);
     for (var i = 0; i < hits.length; i++) {
       var m = hits[i].object;
       if (m.userData && m.userData.room) return m.userData.room;
