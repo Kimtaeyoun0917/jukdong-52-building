@@ -230,7 +230,7 @@
     r.setSize(this.container.clientWidth || 800, this.container.clientHeight || 520);
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.92;
+    r.toneMappingExposure = 0.86;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.domElement.style.display = 'block';
@@ -276,7 +276,7 @@
   };
 
   Building3D.prototype._initLights = function () {
-    var hemi = new THREE.HemisphereLight(0xdfeaff, 0x74675a, 0.62);
+    var hemi = new THREE.HemisphereLight(0xdfeaff, 0x6e6154, 0.55);
     this.scene.add(hemi);
     var amb = new THREE.AmbientLight(0xffffff, 0.06);
     this.scene.add(amb);
@@ -887,7 +887,7 @@
     this.scene.add(s);
 
     // 기본 지면
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0xb4ac9b, roughness: 1 }));
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0x9d9585, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.01;
     ground.receiveShadow = true;
@@ -938,7 +938,7 @@
     s.add(this._box(90, 0.14, 0.18, this.concreteMat, 0, 0.07, 12.68));
 
     // 뒤 공원 잔디
-    var lawn = new THREE.Mesh(new THREE.PlaneGeometry(90, 14), new THREE.MeshStandardMaterial({ color: 0x7d9c55, roughness: 1 }));
+    var lawn = new THREE.Mesh(new THREE.PlaneGeometry(90, 14), new THREE.MeshStandardMaterial({ color: 0x6a8a48, roughness: 1 }));
     lawn.rotation.x = -Math.PI / 2;
     lawn.position.set(0, 0.03, -6.3 - 7);
     lawn.receiveShadow = true;

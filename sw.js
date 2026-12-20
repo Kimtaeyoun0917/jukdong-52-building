@@ -8,7 +8,7 @@
  */
 'use strict';
 
-var VERSION = 'v1.0.3';
+var VERSION = 'v1.0.4';
 var CACHE_NAME = 'jukdong52-' + VERSION;
 var OFFLINE_FALLBACK = './index.html';
 
